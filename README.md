@@ -1,68 +1,62 @@
-# Hands-On-Lab-Windows-Remote-Access-Technologies
-Administrative and support personnel require secure, reliable methods to manage remote endpoints. This lab demonstrates how to establish **Remote Desktop Protocol (RDP)** connections, harden access control using **Local Security Policy**, and deliver interactive remote support using **Windows Remote Assistance**.
-# Hands-On Lab: Windows Backup, File History & Recovery Types
+# Hands-On Lab: Windows Remote Access Technologies (RDP, Local Security Policy & Remote Assistance)
 
 ## 📌 Executive Summary
-This repository documents a practical lab exercise performed using **Practice Labs**, focusing on configuring, managing, and restoring data using native Windows backup tools. 
+This repository documents a practical systems administration lab conducted in **Practice Labs**, focusing on configuring, securing, and utilizing Windows remote access solutions. 
 
-Understanding data protection strategies is a foundational skill in IT administration. This lab covers full image backups, File History versioning, System Restore points, and the operational trade-offs between **Full**, **Incremental**, **Differential**, and **Synthetic Full** backup schemes.
+Administrative and support personnel require secure, reliable methods to manage remote endpoints. This lab demonstrates how to establish **Remote Desktop Protocol (RDP)** connections, harden access control using **Local Security Policy**, and deliver interactive remote support using **Windows Remote Assistance**.
 
 ---
 
 ## ⚙️ Environment Topology
 * **Domain Controller (`PLABDC01`):** Windows Server 2019
-* **Workstation 1 (`PLABWIN10`):** Windows 10 (Domain Member)
-* **Workstation 2 (`PLABWIN11`):** Windows 11 (Domain Member)
+* **Workstation 1 (`PLABWIN10`):** Windows 10 (Domain Member Workstation)
+* **Workstation 2 (`PLABWIN11`):** Windows 11 (Domain Member Workstation)
 
 ---
 
 ## 🛠️ Key Lab Exercises & Tasks
 
-### Task 1: Full Backup Configuration (`PLABWIN10`)
-* **Objective:** Create an exact snapshot/backup of user-created data files and schedule recurring jobs.
+### Task 1: Establish Remote Desktop Connections (`PLABWIN10` ➔ `PLABWIN11`)
+* **Objective:** Establish full administrative RDP sessions using hostname and static IP targeting, and configure local resource redirection.
 * **Process:**
-  1. Navigated to `Control Panel` > `System and Security` > `Backup and Restore (Windows 7)`.
-  2. Targeted secondary volume `ISO (D:)` as the backup destination.
-  3. Configured customized scope ("Let me choose") to isolate user directories.
-  4. Established an automated schedule (`Every Sunday at 7:00 PM`).
-  5. Triggered and completed an initial **22.27 GB** full backup job.
+  1. Initiated `mstsc` (Remote Desktop Connection) from `PLABWIN10` targeting host `PLABWIN11` and IP `192.168.0.3`.
+  2. Configured **Local Resources** settings:
+     * Enabled local disk drive redirection (`Drives` checkbox enabled).
+     * Configured remote audio redirection to play on the local client device.
+  3. Verified session behavior: Connected via administrative credentials and verified single-session constraints (logging into `PLABWIN11` locally disconnected the active RDP session).
 
-### Task 2: Data Restoration from Full Backup (`PLABWIN10`)
-* **Objective:** Validate disaster recovery capabilities by restoring C: drive directories.
+### Task 2: Secure RDP via Local Security Policy (`PLABWIN10`)
+* **Objective:** Restrict remote interactive logon rights to harden endpoints against unauthorized network logons.
 * **Process:**
-  1. Accesses `Settings` > `Update & Security` > `Backup`.
-  2. Initiated the **Restore my files** workflow via the legacy restore interface.
-  3. Browsed `ISO (D:)` target directory, resolved file conflicts with "Copy and Replace", and completed the restore sequence.
+  1. Opened `secpol.msc` (**Local Security Policy**).
+  2. Navigated to `Local Policies` > `User Rights Assignment` > `Allow log on through Remote Desktop Services`.
+  3. Removed default groups (`Administrators` and `Remote Desktop Users`) to enforce explicit access control.
+  4. Restricted policy permissions exclusively to explicit administrative accounts (`PRACTICELABS\Administrator`).
 
-### Task 3: File History & Retention Policy (`PLABWIN11`)
-* **Objective:** Configure real-time file-versioning for user data directories (Documents, Pictures, Desktop, etc.).
+### Task 3: Interactive Support via Windows Remote Assistance
+* **Objective:** Generate and exchange session invitation tickets for attended remote troubleshooting.
 * **Process:**
-  1. Enabled **File History** on `PLABWIN11`.
-  2. Configured exclusion rules (e.g., excluding the `Music` folder to optimize storage space).
-  3. Explored **Advanced Settings** to configure version intervals and retention policies (cleaning up versions older than 1 year).
-
-### Task 4 & 5: System Restore Point Creation & Recovery (`PLABWIN11`)
-* **Objective:** Protect OS state integrity prior to critical system updates or application deployments.
-* **Process:**
-  1. Enabled System Protection on `Local Disk (C:)` and allocated **20% maximum disk usage**.
-  2. Purged legacy restore states and generated a manual restore point named `Restore point 1`.
-  3. Executed a system recovery to `Restore point 1`, validating state rollback across a system reboot cycle (~10 min execution window).
+  1. Generated a Remote Assistance invitation file (`Invitation.msrcIncident`) on `PLABWIN10` and noted the auto-generated session password.
+  2. Transferred the ticket file and encrypted password to `PLABWIN11`.
+  3. Initiated the session from `PLABWIN11`, entered the session password, and accepted the inbound connection on `PLABWIN10`.
+  4. Verified interactive dual-view screen sharing functionality across workstations.
 
 ---
 
-## 🧠 Theory & Concepts Matrix
+## 🧠 Technology Comparison Matrix
 
-| Backup Type | Description | Archive Bit Behavior | Backup Speed | Restore Speed | Storage Cost |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Full** | Copies all target data files. | Cleared (reset) after job finishes | Slowest | **Fastest** (1 set needed) | Highest |
-| **Incremental** | Copies only data changed *since last backup* of any type. | Cleared (reset) after job finishes | **Fastest** | Slowest (Full + all incrementals) | Lowest |
-| **Differential** | Copies all data changed *since last full backup*. | **Not** cleared (remains set) | Moderate | Moderate (Full + last differential) | Moderate |
-| **Synthetic Full** | Merges previous full backup + recent incrementals into a new baseline. | Cleared according to job type | Fast (network-efficient) | Fast | Optimized |
+| Technology | Default Port | Session Model | User Visibility | Primary Use Case |
+| :--- | :--- | :--- | :--- | :--- |
+| **RDP (Remote Desktop)** | `TCP 3389` | Exclusive (Locks target screen / single session) | Hidden (Target user is logged off) | Remote Server & Workstation Administration |
+| **Remote Assistance / Quick Assist** | Dynamic / `TCP 443` | Shared / Collaborative | Visible (Target user watches screen in real time) | Helpdesk & End-User Support |
+| **VNC (Virtual Network Computing)** | `TCP 5900` | Shared / Pixel-based stream | Visible (Cross-platform screen mirror) | Multi-OS Support & Presentations |
 
-> 💡 **Key Takeaway on Archive Bits:** The archive bit acts as a flag indicating whether a file has been modified since the last backup. Incremental backups clear this flag so the next job only captures new modifications; Differential backups leave the flag active so subsequent jobs capture all cumulative changes since the baseline Full backup.
+> 💡 **Security Insight:** By default, RDP allows members of the local `Administrators` and `Remote Desktop Users` groups to log in. In zero-trust or tightly regulated environments, access must be narrowed down using GPO or Local Security Policy (`secpol.msc`) to enforce least-privilege administrative access.
 
 ---
 
 ## 🚀 How to Replicate
-1. Ensure access to a Windows 10/11 environment with a secondary volume or network share attached.
-2. Follow steps outlined in `docs/` for task-by-task execution commands and UI workflows.
+1. Launch two networked Windows 10/11 VMs on the same subnet.
+2. Run `mstsc` to initiate remote desktop connections with resource sharing enabled.
+3. Open `secpol.msc` to customize the `Allow log on through Remote Desktop Services` user right assignment.
+4. Execute `msra.exe` to test ticket-based Remote Assistance sessions.
